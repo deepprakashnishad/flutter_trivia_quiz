@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import 'package:voice_notes_ai/utils/config.dart';
 
 /*final aiResponseProvider = StateNotifierProvider<AiResponseNotifier, AsyncValue<String>>((ref) {
   return AiResponseNotifier();
@@ -17,7 +16,7 @@ class AiResponseNotifier extends StateNotifier<AsyncValue<String>> {
     state = const AsyncValue.loading();
     try {
       final response = await http.post(
-        Uri.parse(epContentGeneration), // Update this
+        Uri.parse("epContentGeneration"), // Update this
         body: {'prompt': inputText},
       );
 

@@ -7,7 +7,7 @@ class AIService {
     try {
 
       final response = await http.post(
-        Uri.parse(epContentGeneration),
+        Uri.parse("epContentGeneration"),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'prompt': inputText}),
       );
