@@ -3,10 +3,26 @@ import 'package:http/http.dart' as http;
 
 import '../utils/config.dart';
 
-class WalletRepository {
+class PersonGameProfileRepository {
   final String authToken;
 
-  WalletRepository({required this.authToken});
+  PersonGameProfileRepository({required this.authToken});
+
+  Future<Map<String, dynamic>> getUserGameProfile() async{
+    final response = await http.get(
+      Uri.parse(epPersonGameDetails),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $authToken',
+      }
+    );
+
+    if(response.statusCode==200){
+      Map<String, dynamic> profile = jsonDecode(response.body);
+      return profile;
+    }
+    throw Exception("Error: Could not fetch balance");
+  }
 
   Future<double> addFunds(double amount, String paymentMethodId) async {
     final response = await http.post(
@@ -23,7 +39,8 @@ class WalletRepository {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      return data['newBalance'] as double;
+      final raw = data['newBalance'];
+      return raw is int ? raw.toDouble() : raw as double;
     } else {
       throw Exception('Failed to add funds: ${response.body}');
     }

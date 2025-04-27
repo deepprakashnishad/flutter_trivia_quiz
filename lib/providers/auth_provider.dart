@@ -1,10 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
+import '../utils/config.dart';
 import '../utils/email_mobile_validator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final authServiceProvider = Provider((ref) => AuthService());
+
+final authTokenProvider = StateProvider<String?>((ref){
+  User? user = ref.read(userProvider.notifier).state;
+  if(user != null){
+    return user.token;
+  }else{
+    return constAuthToken;
+    return null;
+  }
+});
 
 final userProvider = StateProvider<User?>((ref) => null);
 

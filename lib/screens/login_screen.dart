@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flash_trivia_quiz/screens/home_screen.dart';
 import 'package:flash_trivia_quiz/screens/sign_up_screen.dart';
-import 'package:awesome_snackbar_content/awesome_snackbar_content.dart';
 import '../providers/auth_provider.dart';
 import '../utils/snackbar_helper.dart';
 
@@ -42,7 +41,7 @@ class LoginScreen extends ConsumerWidget {
                   showAwesomeSnackBar(
                     context, 'Welcome aboard, ${user.name}!',
                     title: 'Login Successful',
-                    contentType: ContentType.success,
+                    contentType: MessageType.success,
                   );
                   Navigator.pushReplacement(
                     context,
@@ -52,7 +51,7 @@ class LoginScreen extends ConsumerWidget {
                   showAwesomeSnackBar(
                     context, 'Please check your details and try again.',
                     title: 'Signup Failed',
-                    contentType: ContentType.failure,
+                    contentType: MessageType.failure,
                   );
                 }
               },

@@ -1,46 +1,65 @@
+import 'package:flash_trivia_quiz/providers/round_providers.dart';
+import 'package:flash_trivia_quiz/screens/profile_screen.dart';
+import 'package:flash_trivia_quiz/screens/round_detail_screen.dart';
+import 'package:flash_trivia_quiz/screens/wallet_screen.dart';
+import 'package:flash_trivia_quiz/widgets/join_round_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:getwidget/getwidget.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
 
-import '../controllers/trivia_controller.dart';
-import '../models/trivia_round.dart';
+import '../controllers/round_controller.dart';
+import '../models/game_round.dart';
+import '../providers/game_providers.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final triviaState = ref.watch(triviaControllerProvider);
+    final triviaState = ref.watch(gameRoundControllerProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Flash Trivia Bet',
-            style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
-        centerTitle: true,
+        title: Text('Flash Quiz',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.bold)),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.wallet),
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const WalletScreen())
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.person),
+              onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen())
+              ),
+            )
+          ],
       ),
-      body: triviaState.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(child: Text('Error: $error')),
-        data: (round) {
-          if (round == null) {
-            return const Center(child: Text('No active trivia round'));
-          }
-          return _TriviaRoundView(round: round);
-        },
+      body: const SingleChildScrollView(
+        child: Column(
+          children: [
+            _ActiveRoundsSection(),
+            SizedBox(height: 24),
+            _UpcomingRoundsSection(),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _TriviaRoundView extends ConsumerWidget {
-  final TriviaRound round;
+  final GameRound round;
 
   const _TriviaRoundView({required this.round});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isParticipant = round.participantIds.contains('current-user-id'); // Replace with actual user ID
+    final bool hasJoined = ref.watch(hasJoinedProvider(round.id));
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -49,8 +68,8 @@ class _TriviaRoundView extends ConsumerWidget {
         children: [
           _buildPotInfo(context),
           const SizedBox(height: 20),
-          if (!isParticipant) _buildJoinButton(context, ref),
-          if (isParticipant) _buildQuestionsList(ref),
+          if (!hasJoined) _buildJoinButton(context, ref),
+          // if (isParticipant) _buildQuestionsList(ref),
         ],
       ),
     );
@@ -69,7 +88,7 @@ class _TriviaRoundView extends ConsumerWidget {
                     fontSize: 32, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(
-                '${round.participantIds.length} participant${round.participantIds.length != 1 ? 's' : ''}',
+                '${round.participantCount} participant${round.participantCount != 1 ? 's' : ''}',
                 style: GoogleFonts.poppins()),
           ],
         ),
@@ -87,16 +106,16 @@ class _TriviaRoundView extends ConsumerWidget {
         );
 
         if (betAmount != null) {
-          await ref.read(triviaControllerProvider.notifier).joinRound(betAmount);
+          await ref.read(gameRoundControllerProvider.notifier).joinRound(context, betAmount);
         }
       },
-      text: 'Join Round',
+      text: 'Join',
       size: GFSize.LARGE,
       fullWidthButton: true,
     );
   }
 
-  Widget _buildQuestionsList(WidgetRef ref) {
+  /*Widget _buildQuestionsList(WidgetRef ref) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -114,6 +133,210 @@ class _TriviaRoundView extends ConsumerWidget {
           fullWidthButton: true,
         ),
       ],
+    );
+  }*/
+}
+
+class _ActiveRoundsSection extends ConsumerWidget {
+  const _ActiveRoundsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeRounds = ref.watch(activeRoundsProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'Active Rounds',
+            style: GoogleFonts.poppins(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        activeRounds.when(
+          data: (rounds) {
+            if (rounds.isEmpty) {
+              return const EmptyState(message: 'No active rounds currently');
+            }
+
+            return Column(
+              children: rounds
+                  .map((round) => _RoundCard(round, isActive: true))
+                  .toList(),
+            );
+          },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, st) => Center(child: Text('Error: $e')),
+        ),
+      ],
+    );
+  }
+}
+
+class _UpcomingRoundsSection extends ConsumerWidget {
+  const _UpcomingRoundsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final upcomingRounds = ref.watch(upcomingRoundsProvider); // Implement this provider
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text('Upcoming Rounds',
+              style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.bold)),
+        ),
+        upcomingRounds.when(
+            data: (rounds){
+              if (rounds.isEmpty) {
+                return const EmptyState(message: 'No upcoming rounds currently');
+              }
+
+              return Column(
+                children: rounds
+                    .map((round) => _RoundCard(round, isActive: true))
+                    .toList(),
+              );
+            },
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, st) => Center(child: Text('Error: $e')),
+        )
+      ],
+    );
+  }
+}
+
+class _RoundCard extends ConsumerWidget {
+  final GameRound round;
+  final bool isActive;
+
+  const _RoundCard(this.round, {required this.isActive});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+
+    final hasJoined = ref.watch(hasJoinedProvider(round.id));
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(round.title,
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.bold, fontSize: 18)),
+                Chip(
+                  label: Text(round.category),
+                  backgroundColor: Colors.blue[50],
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${DateFormat('MMM dd, yyyy').format(round.startTime)} • '
+                  '${DateFormat.jm().format(round.startTime)} - ${DateFormat.jm().format(round.endTime)}',
+              style: GoogleFonts.poppins(color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 12),
+            if (isActive) ...[
+              _buildProgressIndicator(context),
+              const SizedBox(height: 8),
+              JoinRoundButton(
+                roundId: round.id,
+                entryFee: round.entryFee,
+                isAlreadyJoined: hasJoined,
+                title: hasJoined? "Enter": "Join",
+                onCompleted: (result)=>postJoinRoundProcessing(context, result, round),
+              )
+              /*GFButton(
+                onPressed: () => _joinRound(context, round),
+                text: 'Join Round',
+                fullWidthButton: true,
+              ),*/
+            ] else ...[
+              GFButton(
+                onPressed: () => _registerForRound(context, round),
+                text: 'Register',
+                type: GFButtonType.outline,
+                fullWidthButton: true,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  postJoinRoundProcessing(BuildContext context,dynamic result, GameRound round){
+    final now = DateTime.now();
+    if (round.startTime.isBefore(now)) {
+      // Round is active → navigate
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => RoundDetailScreen(roundId: round.id),
+        ),
+      );
+    } else {
+      // Round is scheduled for future → maybe show a message or nothing
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text("Round joined. Starts at ${round.startTime}"),
+      ));
+    }
+  }
+
+  Widget _buildProgressIndicator(BuildContext context) {
+    final progress = _calculateProgress(round);
+    return Column(
+      children: [
+        LinearProgressIndicator(
+          value: progress,
+          backgroundColor: Colors.grey[200],
+          color: Colors.blue,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${(progress * 100).toStringAsFixed(0)}% completed',
+          style: GoogleFonts.poppins(fontSize: 12),
+        ),
+      ],
+    );
+  }
+
+  double _calculateProgress(GameRound round) {
+    final now = DateTime.now();
+    final totalDuration = round.endTime.difference(round.startTime).inSeconds;
+    final elapsed = now.difference(round.startTime).inSeconds;
+    return (elapsed / totalDuration).clamp(0.0, 1.0);
+  }
+
+  void _registerForRound(BuildContext context, GameRound round) {
+    // Implement registration logic
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  final String message;
+
+  const EmptyState({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Center(
+        child: Text(message, style: GoogleFonts.poppins(color: Colors.grey)),
+      ),
     );
   }
 }
